@@ -13,6 +13,8 @@ pub mod response;
 pub use self::response::{ResponseClass, ResponseMessages};
 pub mod message_xml;
 pub use self::message_xml::MessageXml;
+pub mod restriction;
+pub use self::restriction::*;
 
 pub(crate) const MESSAGES_NS_URI: &str =
     "http://schemas.microsoft.com/exchange/services/2006/messages";

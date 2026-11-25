@@ -2,7 +2,7 @@ use ews_proc_macros::operation_response;
 use serde::Deserialize;
 use xml_struct::XmlSerialize;
 
-use crate::{BaseFolderId, Groups, ItemShape, Items, View, MESSAGES_NS_URI};
+use crate::{BaseFolderId, Groups, ItemShape, Items, Restriction, SortKey, View, MESSAGES_NS_URI};
 
 /// Defines a request to find items in mailbox.
 ///
@@ -18,6 +18,17 @@ pub struct FindItem {
 
     #[xml_struct(flatten)]
     pub view: Option<View>,
+
+    /// Limits the result to the items matching a search expression.
+    ///
+    /// See <https://learn.microsoft.com/en-us/exchange/client-developer/web-service-reference/restriction>
+    pub restriction: Option<Restriction>,
+
+    /// The order of the items in the result, by the first key, then the
+    /// second, and so on.
+    ///
+    /// See <https://learn.microsoft.com/en-us/exchange/client-developer/web-service-reference/sortorder>
+    pub sort_order: Option<Vec<SortKey>>,
 
     pub parent_folder_ids: Vec<BaseFolderId>,
 }
@@ -84,11 +95,73 @@ pub struct RootFolder {
 mod tests {
     use crate::{
         test_utils::{assert_deserialized_content, assert_serialized_content, minify_xml},
-        BasePoint, BaseShape, Groups, ItemId, Items, Mailbox, Message, RealItem, ResponseClass,
-        ResponseMessages,
+        BasePoint, BaseShape, Constant, ContainmentComparison, ContainmentMode, Groups, ItemId,
+        Items, Mailbox, Message, PathToElement, RealItem, ResponseClass, ResponseMessages,
+        SearchExpression, SortDirection,
     };
 
     use super::*;
+
+    #[test]
+    fn test_serialize_find_item_with_restriction_and_sort_order() {
+        let find_item = FindItem {
+            traversal: Traversal::Shallow,
+            item_shape: ItemShape {
+                base_shape: BaseShape::IdOnly,
+                ..Default::default()
+            },
+            view: Some(View::IndexedPageItemView {
+                max_entries_returned: Some(20),
+                offset: 0,
+                base_point: BasePoint::Beginning,
+            }),
+            restriction: Some(Restriction {
+                expression: SearchExpression::Contains {
+                    containment_mode: Some(ContainmentMode::Substring),
+                    containment_comparison: Some(ContainmentComparison::IgnoreCase),
+                    field_URI: PathToElement::FieldURI {
+                        field_URI: "item:Subject".to_string(),
+                    },
+                    constant: Constant::new("invoice"),
+                },
+            }),
+            sort_order: Some(vec![SortKey::new(
+                PathToElement::FieldURI {
+                    field_URI: "item:DateTimeReceived".to_string(),
+                },
+                SortDirection::Descending,
+            )]),
+            parent_folder_ids: vec![BaseFolderId::new_distinguished("inbox")],
+        };
+
+        // Restriction and SortOrder sit between the view and the parent folder
+        // ids, the order the schema's sequence demands.
+        let expected = minify_xml(
+            r#"
+            <FindItem xmlns="http://schemas.microsoft.com/exchange/services/2006/messages" Traversal="Shallow">
+              <ItemShape>
+                <t:BaseShape>IdOnly</t:BaseShape>
+              </ItemShape>
+              <IndexedPageItemView MaxEntriesReturned="20" BasePoint="Beginning" Offset="0"/>
+              <Restriction>
+                <t:Contains ContainmentMode="Substring" ContainmentComparison="IgnoreCase">
+                  <t:FieldURI FieldURI="item:Subject"/>
+                  <t:Constant Value="invoice"/>
+                </t:Contains>
+              </Restriction>
+              <SortOrder>
+                <t:FieldOrder Order="Descending">
+                  <t:FieldURI FieldURI="item:DateTimeReceived"/>
+                </t:FieldOrder>
+              </SortOrder>
+              <ParentFolderIds>
+                <t:DistinguishedFolderId Id="inbox"></t:DistinguishedFolderId>
+              </ParentFolderIds>
+            </FindItem>"#,
+        );
+
+        assert_serialized_content(&find_item, "FindItem", &expected);
+    }
 
     #[test]
     fn test_serialize_find_item_indexed_page_item_view() {
@@ -98,6 +171,8 @@ mod tests {
                 base_shape: BaseShape::IdOnly,
                 ..Default::default()
             },
+            restriction: None,
+            sort_order: None,
             parent_folder_ids: vec![BaseFolderId::new_distinguished("deleteditems")],
             view: Some(View::IndexedPageItemView {
                 max_entries_returned: Some(6),
@@ -130,6 +205,8 @@ mod tests {
                 base_shape: BaseShape::IdOnly,
                 ..Default::default()
             },
+            restriction: None,
+            sort_order: None,
             parent_folder_ids: vec![BaseFolderId::new_distinguished("inbox")],
             view: Some(View::FractionalPageItemView {
                 max_entries_returned: Some(12),
@@ -161,6 +238,8 @@ mod tests {
                 base_shape: BaseShape::IdOnly,
                 ..Default::default()
             },
+            restriction: None,
+            sort_order: None,
             parent_folder_ids: vec![BaseFolderId::new_distinguished("calendar")],
             view: Some(View::CalendarView {
                 max_entries_returned: Some(2),
@@ -193,6 +272,8 @@ mod tests {
                 base_shape: BaseShape::IdOnly,
                 ..Default::default()
             },
+            restriction: None,
+            sort_order: None,
             parent_folder_ids: vec![BaseFolderId::new_distinguished_in_mailbox(
                 "calendar",
                 Mailbox {
@@ -235,6 +316,8 @@ mod tests {
                 base_shape: BaseShape::IdOnly,
                 ..Default::default()
             },
+            restriction: None,
+            sort_order: None,
             parent_folder_ids: vec![BaseFolderId::new_distinguished("contacts")],
             view: Some(View::ContactsView {
                 max_entries_returned: Some(3),
