@@ -33,3 +33,41 @@ pub struct GetItem {
 pub struct GetItemResponseMessage {
     pub items: Items,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::GetItem;
+    use crate::{
+        test_utils::{assert_serialized_content, minify_xml},
+        BaseItemId, BaseShape, ItemShape,
+    };
+
+    #[test]
+    fn test_serialize_get_item_by_recurring_master() {
+        let request = GetItem {
+            item_shape: ItemShape {
+                base_shape: BaseShape::IdOnly,
+                include_mime_content: None,
+                additional_properties: None,
+            },
+            item_ids: vec![BaseItemId::RecurringMasterItemId {
+                occurrence_id: "AAMkOcc=".to_string(),
+                change_key: None,
+            }],
+        };
+
+        let expected = minify_xml(
+            r#"
+            <GetItem xmlns="http://schemas.microsoft.com/exchange/services/2006/messages">
+              <ItemShape>
+                <t:BaseShape>IdOnly</t:BaseShape>
+              </ItemShape>
+              <ItemIds>
+                <t:RecurringMasterItemId OccurrenceId="AAMkOcc="/>
+              </ItemIds>
+            </GetItem>"#,
+        );
+
+        assert_serialized_content(&request, "GetItem", &expected);
+    }
+}
