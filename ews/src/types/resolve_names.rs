@@ -126,6 +126,10 @@ pub struct Contact {
 
     /// `ActiveDirectory` or `Store`, the user's contacts.
     pub contact_source: Option<String>,
+
+    /// The mail alias of a directory entry. Requires Exchange 2010 SP2 or
+    /// later.
+    pub alias: Option<String>,
 }
 
 #[cfg(test)]
@@ -188,6 +192,7 @@ mod tests {
                           <t:Entry Key="BusinessPhone">+49 30 1234</t:Entry>
                         </t:PhoneNumbers>
                         <t:ContactSource>ActiveDirectory</t:ContactSource>
+                        <t:Alias>bmeier</t:Alias>
                         <t:Department>Cardiology</t:Department>
                         <t:JobTitle>Senior Physician</t:JobTitle>
                         <t:OfficeLocation>Building 2</t:OfficeLocation>
@@ -237,6 +242,7 @@ mod tests {
                                         job_title: Some("Senior Physician".into()),
                                         office_location: Some("Building 2".into()),
                                         contact_source: Some("ActiveDirectory".into()),
+                                        alias: Some("bmeier".into()),
                                     }),
                                 },
                                 Resolution {

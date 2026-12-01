@@ -9,6 +9,7 @@ pub use common::*;
 pub use operations::*;
 pub mod soap;
 
+pub mod convert_id;
 pub mod copy_folder;
 pub mod copy_item;
 pub mod create_folder;
