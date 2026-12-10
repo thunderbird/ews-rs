@@ -117,10 +117,7 @@ where
 
         match envelope.body {
             EnvelopeContent::Body(body) => Ok(Envelope {
-                headers: envelope
-                    .header
-                    .expect("all non-fault responses should have headers")
-                    .inner,
+                headers: envelope.header.map_or_default(|h| h.inner),
                 body,
             }),
             EnvelopeContent::Fault(fault) => Err(Error::RequestFault(Box::new(fault))),
@@ -266,7 +263,6 @@ mod tests {
         let xml = r#"
             <?xml version="1.0" encoding="utf-8"?>
             <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">
-              <s:Header></s:Header>
               <s:Body>
                 <foo:Foo>
                   <text>testing content</text>
