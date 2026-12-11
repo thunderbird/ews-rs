@@ -27,7 +27,9 @@ pub struct MarkAsJunk {
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "PascalCase")]
 pub struct MarkAsJunkResponseMessage {
-    pub moved_item_id: ItemId,
+    /// From manual testing, it seems like `MovedItemId` might be
+    /// omitted if `MoveItem` is false in the request.
+    pub moved_item_id: Option<ItemId>,
 }
 
 #[cfg(test)]
@@ -78,10 +80,34 @@ mod test {
         let response = MarkAsJunkResponse {
             response_messages: ResponseMessages {
                 response_messages: vec![ResponseClass::Success(MarkAsJunkResponseMessage {
-                    moved_item_id: ItemId {
+                    moved_item_id: Some(ItemId {
                         id: "AAMkAD=".to_string(),
                         change_key: Some("CQAAABYu".to_string()),
-                    },
+                    }),
+                })],
+            },
+        };
+
+        assert_deserialized_content(content, response);
+    }
+
+    #[test]
+    fn test_deserialize_mark_as_junk_no_move_response() {
+        let content = r#"
+            <m:MarkAsJunkResponse
+                xmlns:m="http://schemas.microsoft.com/exchange/services/2006/messages"
+                xmlns:t="http://schemas.microsoft.com/exchange/services/2006/types">
+              <m:ResponseMessages>
+                <m:MarkAsJunkResponseMessage ResponseClass="Success">
+                  <m:ResponseCode>NoError</m:ResponseCode>
+                </m:MarkAsJunkResponseMessage>
+              </m:ResponseMessages>
+            </m:MarkAsJunkResponse>"#;
+
+        let response = MarkAsJunkResponse {
+            response_messages: ResponseMessages {
+                response_messages: vec![ResponseClass::Success(MarkAsJunkResponseMessage {
+                    moved_item_id: None,
                 })],
             },
         };
