@@ -13,6 +13,8 @@ pub mod response;
 pub use self::response::{ResponseClass, ResponseMessages};
 pub mod message_xml;
 pub use self::message_xml::MessageXml;
+pub mod restriction;
+pub use self::restriction::*;
 
 pub(crate) const MESSAGES_NS_URI: &str =
     "http://schemas.microsoft.com/exchange/services/2006/messages";
@@ -413,8 +415,19 @@ pub enum BaseItemId {
         #[xml_struct(attribute)]
         change_key: Option<String>,
     },
+
+    /// The recurring series an occurrence or exception belongs to, named by
+    /// the occurrence's id.
+    ///
+    /// See <https://learn.microsoft.com/en-us/exchange/client-developer/web-service-reference/recurringmasteritemid>
+    RecurringMasterItemId {
+        #[xml_struct(attribute)]
+        occurrence_id: String,
+
+        #[xml_struct(attribute)]
+        change_key: Option<String>,
+    },
     // OccurrenceItemId { .. }
-    // RecurringMasterItemId { .. }
 }
 
 /// The unique identifier of an item.

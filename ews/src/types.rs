@@ -9,6 +9,7 @@ pub use common::*;
 pub use operations::*;
 pub mod soap;
 
+pub mod convert_id;
 pub mod copy_folder;
 pub mod copy_item;
 pub mod create_folder;
@@ -23,6 +24,7 @@ pub mod mark_all_read;
 pub mod mark_as_junk;
 pub mod move_folder;
 pub mod move_item;
+pub mod resolve_names;
 pub mod server_version;
 pub mod sync_folder_hierarchy;
 pub mod sync_folder_items;
